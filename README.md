@@ -70,7 +70,7 @@ npx @skyware/labeler setup
 
 - Endpoint: your URL from step 2 (`https://<machine>.<tailnet>.ts.net` or `https://labeler.yourdomain.com`)
 - Signing key: leave blank to generate one. **Copy the printed key into `SIGNING_KEY` in `.env`.**
-- When it asks you to define labels you can skip it; step 5 declares the label.
+- When it asks for a label **Identifier**, either press **Esc** to finish without defining labels (step 5 declares it), or enter it now: identifier `replies-off`, name `Replies off`, severity *Inform*, blurs *Content*, default setting *Hide*. The identifier must be exactly `replies-off`. If you enter it here, step 5 is optional.
 
 Put the account's DID into `LABELER_DID` in `.env`. You can look it up with:
 
