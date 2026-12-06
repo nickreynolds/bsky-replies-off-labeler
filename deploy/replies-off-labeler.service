@@ -1,0 +1,22 @@
+# Alternative to Docker: run directly under systemd.
+#   sudo cp deploy/replies-off-labeler.service /etc/systemd/system/
+#   sudo systemctl daemon-reload && sudo systemctl enable --now replies-off-labeler
+# Adjust User and WorkingDirectory to where you cloned the repo (after `npm ci && npm run build`).
+[Unit]
+Description=Bluesky replies-off labeler
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=labeler
+WorkingDirectory=/opt/bsky-replies-off-labeler
+EnvironmentFile=/opt/bsky-replies-off-labeler/.env
+ExecStart=/usr/bin/node dist/src/index.js
+Restart=always
+RestartSec=5
+KillSignal=SIGTERM
+TimeoutStopSec=15
+
+[Install]
+WantedBy=multi-user.target

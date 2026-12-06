@@ -1,0 +1,28 @@
+{
+  "name": "bsky-replies-off-labeler",
+  "version": "0.1.0",
+  "description": "Bluesky labeler that labels posts with replies turned off, so you can hide them from your feeds.",
+  "main": "dist/src/index.js",
+  "scripts": {
+    "build": "tsc",
+    "start": "node dist/src/index.js",
+    "dev": "tsx src/index.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "tsx --test test/*.test.ts",
+    "declare": "tsx scripts/declare-label.ts"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "@skyware/jetstream": "^0.2.5",
+    "@skyware/labeler": "^0.2.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2"
+  },
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  }
+}

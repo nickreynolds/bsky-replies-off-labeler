@@ -1,0 +1,23 @@
+services:
+  labeler:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    volumes:
+      - ./data:/app/data
+    # Only reachable from this machine; the tunnel is the public entry point.
+    ports:
+      - "127.0.0.1:14831:14831"
+    stop_grace_period: 15s
+
+  # Cloudflare Tunnel (token from Zero Trust → Networks → Tunnels).
+  # Point the tunnel's public hostname at http://labeler:14831.
+  # Remove this service if you run cloudflared on the host instead (see deploy/).
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run
+    environment:
+      - TUNNEL_TOKEN=${CLOUDFLARE_TUNNEL_TOKEN}
+    depends_on:
+      - labeler

@@ -1,0 +1,16 @@
+# Alternative to the token-based cloudflared container: a locally-managed
+# tunnel run by the host's cloudflared systemd service.
+#
+#   cloudflared tunnel login
+#   cloudflared tunnel create replies-off-labeler
+#   cloudflared tunnel route dns replies-off-labeler labeler.example.com
+#   sudo mkdir -p /etc/cloudflared && sudo cp deploy/cloudflared-config.yml /etc/cloudflared/config.yml
+#   (edit the tunnel id, credentials path and hostname below)
+#   sudo cloudflared service install && sudo systemctl enable --now cloudflared
+tunnel: <TUNNEL-ID>
+credentials-file: /etc/cloudflared/<TUNNEL-ID>.json
+
+ingress:
+  - hostname: labeler.example.com
+    service: http://127.0.0.1:14831
+  - service: http_status:404
