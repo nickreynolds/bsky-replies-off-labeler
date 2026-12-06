@@ -17,9 +17,11 @@ The label goes on the **post**, not the account, so the same people's normal pos
 
 - A **separate Bluesky account** for the labeler (it becomes a labeler profile; don't use your main account).
 - An always-on Linux box with Docker (or Node 22+), e.g. a mini PC.
-- A domain on Cloudflare, for a Cloudflare Tunnel (gives you public HTTPS without opening ports or exposing your IP).
+- A stable public HTTPS URL for the box. Either works, and neither opens router ports or exposes your home IP:
+  - **Tailscale Funnel** (default, no domain needed): `https://<machine>.<tailnet>.ts.net`
+  - **Cloudflare Tunnel**: `https://labeler.yourdomain.com`, with the domain's DNS on Cloudflare (free plan)
 
-Running cost: $0 beyond the domain.
+Running cost: $0 (plus a domain if you go the Cloudflare route).
 
 ## Setup
 
@@ -32,11 +34,31 @@ cp .env.example .env
 mkdir -p data   # create it yourself so it's owned by your user (uid 1000), not root
 ```
 
-### 2. Create the Cloudflare Tunnel
+### 2. Get a public HTTPS URL
 
-In the Cloudflare dashboard: **Zero Trust → Networks → Tunnels → Create a tunnel** (Cloudflared type). Copy the token into `CLOUDFLARE_TUNNEL_TOKEN` in `.env`. Add a **public hostname**, e.g. `labeler.yourdomain.com`, with service `http://labeler:14831`.
+The URL you pick here gets written into the labeler account's DID document in step 3, so it needs to stay the same. Changing it later means rerunning `npx @skyware/labeler setup`.
 
-(Prefer cloudflared on the host instead of in Docker? See [`deploy/cloudflared-config.yml`](deploy/cloudflared-config.yml) and delete the `cloudflared` service from `docker-compose.yml`. Then point it at `http://127.0.0.1:14831`.)
+#### Option A: Tailscale Funnel (recommended)
+
+Free on Tailscale's Personal plan, and no domain needed. On the box:
+
+```bash
+curl -fsSL https://tailscale.com/install.sh | sh
+sudo tailscale up
+sudo tailscale funnel --bg 14831
+```
+
+The first `tailscale funnel` run may send you to the admin console to turn on HTTPS certificates and Funnel for your tailnet. It then prints your public URL, e.g. `https://minipc.tail1234.ts.net`. That's your endpoint. `--bg` saves the setting, so it comes back after reboots.
+
+Check it with `tailscale funnel status`. Until the labeler is running (step 4), requests to the URL return a 502, which is expected.
+
+Don't rename the machine or the tailnet afterwards. Both are part of the URL.
+
+#### Option B: Cloudflare Tunnel
+
+Needs a domain whose DNS is on Cloudflare (the free plan is fine). In the Cloudflare dashboard: **Zero Trust → Networks → Tunnels → Create a tunnel** (Cloudflared type). Copy the token into `CLOUDFLARE_TUNNEL_TOKEN` in `.env`. Add a **public hostname**, e.g. `labeler.yourdomain.com`, with service `http://labeler:14831`.
+
+The tunnel runs as the `cloudflared` service in `docker-compose.yml`, which only starts with `--profile cloudflare` (step 4). If you'd rather run cloudflared on the host, see [`deploy/cloudflared-config.yml`](deploy/cloudflared-config.yml) and point it at `http://127.0.0.1:14831` instead.
 
 ### 3. Turn the account into a labeler
 
@@ -46,7 +68,7 @@ This updates the account's DID document with your endpoint and a signing key. It
 npx @skyware/labeler setup
 ```
 
-- Endpoint: `https://labeler.yourdomain.com`
+- Endpoint: your URL from step 2 (`https://<machine>.<tailnet>.ts.net` or `https://labeler.yourdomain.com`)
 - Signing key: leave blank to generate one. **Copy the printed key into `SIGNING_KEY` in `.env`.**
 - When it asks you to define labels you can skip it; step 5 declares the label.
 
@@ -59,9 +81,18 @@ curl "https://bsky.social/xrpc/com.atproto.identity.resolveHandle?handle=your-la
 ### 4. Start it
 
 ```bash
+# Tailscale Funnel
 docker compose up -d --build
+
+# or Cloudflare Tunnel
+docker compose --profile cloudflare up -d --build
+```
+
+Then check it:
+
+```bash
 docker compose logs -f labeler
-curl https://labeler.yourdomain.com/xrpc/_health
+curl https://<your-endpoint>/xrpc/_health    # → {"version":"0.2.0"}
 ```
 
 You should see `Jetstream connected` followed by `labeled at://…` lines within a few seconds.
